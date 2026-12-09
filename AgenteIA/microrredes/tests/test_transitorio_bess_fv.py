@@ -9,6 +9,7 @@ from microrredes.analises.graficos_interativos import gerar_html_interativo
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRADA_MICRORREDE = ROOT / "Entradas" / "Entradas_microrrede_completa.json"
+ENTRADA_LIGACAO_DIESEL = ROOT / "Entradas" / "Entradas_transitorio_diesel_ligacao_rede.json"
 
 
 def _entrada(tmp_path):
@@ -83,3 +84,22 @@ def test_entrada_unica_conecta_pv_bess_e_diesel_no_transitorio():
     assert resultado["resumo"]["pcc_tensao_min_pu"] == 0.12
     assert resultado["pandapower"]["rede_entrada"]["fluxo_inicial"]["convergiu"] is True
     assert resultado["pandapower"]["curto_circuito_inicial_do_ensaio"]["ikss_ka"] > 0
+
+
+def test_gerador_entra_em_paralelo_com_rede_no_instante_configurado():
+    resultado = TransitorioBessFV(
+        ConfiguracaoTransitorio(entrada=ENTRADA_LIGACAO_DIESEL)
+    ).executar()
+    serie = resultado["serie_temporal"]
+    tempos = serie["tempo_s"]
+    indice_antes = max(i for i, tempo in enumerate(tempos) if tempo < 0.1)
+    indice_ligacao = min(i for i, tempo in enumerate(tempos) if tempo >= 0.1)
+
+    assert resultado["tempo_ligacao_gerador_s"] == pytest.approx(0.1)
+    assert serie["gerador_ligado"][indice_antes] == 0
+    assert serie["gerador_ligado"][indice_ligacao] == 1
+    assert serie["rede_kw"][indice_antes] > 0.0
+    assert serie["diesel_kw"][indice_antes] == pytest.approx(0.0)
+    assert serie["diesel_kw"][indice_ligacao] > 0.0
+    assert serie["potencia_mecanica_diesel_kw"][indice_ligacao] < serie["diesel_kw"][indice_ligacao]
+    assert resultado["pandapower"]["rede_entrada"]["fluxo_inicial"]["convergiu"] is True

@@ -18,6 +18,7 @@ SOLAR_PROFILE = tuple(
     max(math.sin((hora - 6) * math.pi / 12.0), 0.0) if 6 <= hora < 18 else 0.0
     for hora in range(24)
 )
+CONSUMO_ESPECIFICO_DIESEL_PADRAO_L_KWH = 0.25
 
 
 class ErroPerfilCarga(ValueError):
@@ -36,6 +37,7 @@ class ConfiguracaoRegimePermanente:
     curva_carga: str | Path | None = None
     escala_carga: float | None = None
     dia_semana: int | None = None
+    tempo_operacao_gerador_h: float | None = None
 
     @classmethod
     def from_entrada(cls, entrada: str | Path) -> "ConfiguracaoRegimePermanente":
@@ -58,6 +60,11 @@ class ConfiguracaoRegimePermanente:
             curva_carga=estudo.get("curva_carga"),
             escala_carga=float(estudo["escala_carga"]) if estudo.get("escala_carga") is not None else None,
             dia_semana=int(estudo["dia_semana"]) if estudo.get("dia_semana") is not None else None,
+            tempo_operacao_gerador_h=(
+                float(estudo["tempo_operacao_gerador_h"])
+                if estudo.get("tempo_operacao_gerador_h") is not None
+                else None
+            ),
         )
 
     def __post_init__(self) -> None:
@@ -75,6 +82,11 @@ class ConfiguracaoRegimePermanente:
             raise ValueError("dia_semana deve estar entre 0 e 6")
         if self.escala_carga is not None and self.escala_carga <= 0:
             raise ValueError("escala_carga deve ser positiva")
+        if self.tempo_operacao_gerador_h is not None:
+            if self.tempo_operacao_gerador_h < 0:
+                raise ValueError("tempo_operacao_gerador_h não pode ser negativo")
+            if not self.tempo_operacao_gerador_h.is_integer():
+                raise ValueError("tempo_operacao_gerador_h deve ser inteiro, pois o passo é de 1 hora")
 
 
 class PerfilCargaHoraria:
@@ -183,6 +195,23 @@ class _ParametrosOperacao:
     janela_carga: tuple[int, int]
     janela_descarga: tuple[int, int]
     diesel_kw: float
+    diesel_quantidade: int
+    diesel_custo_oleo_diesel_por_litro: float
+    diesel_consumo_especifico_litros_por_kwh: float
+    diesel_custo_equipamento_por_unidade: float
+    diesel_custo_equipamento_total: float
+    diesel_tempo_operacao_h: float | None
+    eletrolisador_pem_potencia_stack_kw: float
+    eletrolisador_pem_potencia_ac_kw: float
+    eletrolisador_pem_potencia_reativa_ac_kvar: float
+    eletrolisador_pem_quantidade: int
+    gerador_hidrogenio_pem_potencia_stack_kw: float
+    gerador_hidrogenio_pem_potencia_ac_kw: float
+    gerador_hidrogenio_pem_consumo_h2_kg_h: float
+    gerador_hidrogenio_pem_quantidade: int
+    motor_hidrogenio_potencia_ac_kw: float
+    motor_hidrogenio_consumo_h2_kg_h: float
+    motor_hidrogenio_quantidade: int
 
 
 class RegimePermanente:
@@ -201,17 +230,18 @@ class RegimePermanente:
         if escala is None:
             escala = _numero(carga.get("fator_escala_curva"), 1.0)
         perfil = PerfilCargaHoraria(caminho_curva, escala=escala)
-        parametros = self._parametros(documento)
+        parametros = self._parametros(documento, configuracao.tempo_operacao_gerador_h)
         timeline = self.gerar_timeline(configuracao)
         net, metadados_rede = AnaliseFluxoPotencia.criar_rede_entrada(entrada)
         indices = self._indices_rede(net, documento)
         if not indices["load"]:
             raise ValueError("A rede de entrada precisa possuir pelo menos uma carga")
-        if not documento.get("conectado_rede", True) and not indices["gen"]:
+        if not documento.get("conectado_rede", True) and not indices["gen"] and not indices["h2_gen"]:
             raise ValueError("A simulação ilhada precisa possuir um gerador de referência")
 
         soc_kwh = parametros.bess_kwh * parametros.soc_inicial / 100.0
         passos: list[dict[str, Any]] = []
+        horas_operacao_gerador = 0.0
         for instante in timeline:
             tipo_dia = "util" if instante.weekday() < 5 else "fim_semana"
             if configuracao.periodo == "24h":
@@ -226,21 +256,47 @@ class RegimePermanente:
                 parametros,
                 hora=instante.hour,
                 pv_kw=pv_kw,
-                demanda_kw=demanda_kw,
+                demanda_kw=(
+                    demanda_kw
+                    + parametros.eletrolisador_pem_potencia_ac_kw
+                    - parametros.gerador_hidrogenio_pem_potencia_ac_kw
+                    - parametros.motor_hidrogenio_potencia_ac_kw
+                ),
                 soc_kwh=soc_kwh,
             )
-            saldo_sem_diesel_kw = demanda_kw - pv_kw - bateria_kw
+            demanda_total_kw = demanda_kw + parametros.eletrolisador_pem_potencia_ac_kw
+            saldo_sem_diesel_kw = (
+                demanda_total_kw
+                - pv_kw
+                - bateria_kw
+                - parametros.gerador_hidrogenio_pem_potencia_ac_kw
+                - parametros.motor_hidrogenio_potencia_ac_kw
+            )
             conectado_rede = bool(documento.get("conectado_rede", True))
             diesel_kw = 0.0
             deficit_kw = 0.0
             curtailment_kw = 0.0
             if not conectado_rede:
-                diesel_kw = min(max(saldo_sem_diesel_kw, 0.0), parametros.diesel_kw)
+                pode_operar = (
+                    parametros.diesel_tempo_operacao_h is None
+                    or horas_operacao_gerador < parametros.diesel_tempo_operacao_h
+                )
+                if pode_operar:
+                    diesel_kw = min(max(saldo_sem_diesel_kw, 0.0), parametros.diesel_kw)
                 deficit_kw = max(saldo_sem_diesel_kw - diesel_kw, 0.0)
                 curtailment_kw = max(-saldo_sem_diesel_kw, 0.0)
                 rede_kw = 0.0
             else:
                 rede_kw = saldo_sem_diesel_kw
+
+            horas_operacao_passo = 1.0 if diesel_kw > 0.0 else 0.0
+            horas_operacao_gerador += horas_operacao_passo
+            consumo_oleo_diesel_litros = (
+                diesel_kw * parametros.diesel_consumo_especifico_litros_por_kwh
+            )
+            custo_oleo_diesel = (
+                consumo_oleo_diesel_litros * parametros.diesel_custo_oleo_diesel_por_litro
+            )
 
             self._atualizar_rede(net, indices, parametros, demanda_kw, pv_kw, bateria_kw, diesel_kw)
             passo = self._resolver_hora(
@@ -248,6 +304,10 @@ class RegimePermanente:
                 indices=indices,
                 instante=instante,
                 demanda_kw=demanda_kw,
+                demanda_total_kw=demanda_total_kw,
+                eletrolisador_pem_kw=parametros.eletrolisador_pem_potencia_ac_kw,
+                gerador_hidrogenio_pem_kw=parametros.gerador_hidrogenio_pem_potencia_ac_kw,
+                motor_hidrogenio_kw=parametros.motor_hidrogenio_potencia_ac_kw,
                 pv_bruta_kw=pv_bruta_kw,
                 pv_kw=pv_kw,
                 bateria_kw=bateria_kw,
@@ -256,6 +316,9 @@ class RegimePermanente:
                 soc_kwh=soc_kwh,
                 deficit_kw=deficit_kw,
                 curtailment_kw=curtailment_kw,
+                horas_operacao_gerador_h=horas_operacao_passo,
+                consumo_oleo_diesel_litros=consumo_oleo_diesel_litros,
+                custo_oleo_diesel=custo_oleo_diesel,
             )
             passos.append(passo)
 
@@ -274,9 +337,39 @@ class RegimePermanente:
                 "perfil_solar": "curva senoidal fixa entre 06:00 e 18:00",
                 "convencao_rede_kw": "positivo importa; negativo exporta",
                 "convencao_bateria_kw": "positivo descarrega; negativo carrega",
+                "eletrolisador_pem": (
+                    "potência estática do stack adicionada à demanda; interface AC conforme eficiência e fator de potência"
+                ),
+                "gerador_hidrogenio_pem": (
+                    "potência estática da PEMFC subtraída do balanço de demanda e injetada na rede como sgen"
+                ),
+                "motor_hidrogenio": (
+                    "potência do motor a H2 subtraída do balanço de demanda e injetada na rede como sgen"
+                ),
                 "soc_continua_no_horizonte": configuracao.periodo == "ano",
+                "tempo_operacao_gerador_h": (
+                    "limite acumulado no horizonte; nulo significa sem limite"
+                ),
             },
             "resumo": self._resumo(passos, parametros),
+            "analise_economica": self._analise_economica(passos, parametros),
+            "eletrolisador_pem": {
+                "quantidade": parametros.eletrolisador_pem_quantidade,
+                "potencia_stack_kw": parametros.eletrolisador_pem_potencia_stack_kw,
+                "potencia_ac_kw": parametros.eletrolisador_pem_potencia_ac_kw,
+                "potencia_reativa_ac_kvar": parametros.eletrolisador_pem_potencia_reativa_ac_kvar,
+            },
+            "gerador_hidrogenio_pem": {
+                "quantidade": parametros.gerador_hidrogenio_pem_quantidade,
+                "potencia_stack_kw": parametros.gerador_hidrogenio_pem_potencia_stack_kw,
+                "potencia_ac_kw": parametros.gerador_hidrogenio_pem_potencia_ac_kw,
+                "consumo_h2_kg_h": parametros.gerador_hidrogenio_pem_consumo_h2_kg_h,
+            },
+            "motor_hidrogenio": {
+                "quantidade": parametros.motor_hidrogenio_quantidade,
+                "potencia_ac_kw": parametros.motor_hidrogenio_potencia_ac_kw,
+                "consumo_h2_kg_h": parametros.motor_hidrogenio_consumo_h2_kg_h,
+            },
             "passos_horarios": passos,
         }
 
@@ -319,12 +412,34 @@ class RegimePermanente:
         return caminho.resolve()
 
     @staticmethod
-    def _parametros(documento: dict[str, Any]) -> _ParametrosOperacao:
+    def _parametros(
+        documento: dict[str, Any], tempo_operacao_override: float | None = None
+    ) -> _ParametrosOperacao:
         painel = _primeiro(documento, "painel_info")
         inversor = _primeiro(documento, "inversor_info")
         carga = _primeiro(documento, "cargas_info")
         bateria = _primeiro(documento, "bateria_info")
         diesel = _primeiro(documento, "geradordiesel_info")
+        eletrolisador = _primeiro(documento, "eletrolisador_pem_info")
+        gerador_hidrogenio = _primeiro(documento, "gerador_hidrogenio_info")
+        if not gerador_hidrogenio:
+            gerador_hidrogenio = _primeiro(documento, "celula_combustivel_pem_info")
+        motor_hidrogenio = _primeiro(documento, "motor_hidrogenio_info")
+        parametros_eletrolisador = (
+            AnaliseFluxoPotencia.calcular_carga_eletrolisador_pem(eletrolisador)
+            if eletrolisador
+            else None
+        )
+        parametros_gerador_hidrogenio = (
+            AnaliseFluxoPotencia.calcular_geracao_hidrogenio_pem(gerador_hidrogenio)
+            if gerador_hidrogenio
+            else None
+        )
+        parametros_motor_hidrogenio = (
+            AnaliseFluxoPotencia.calcular_geracao_motor_hidrogenio(motor_hidrogenio)
+            if motor_hidrogenio
+            else None
+        )
 
         fp = _numero(carga.get("fp"), 0.95)
         if not 0 < fp <= 1:
@@ -364,6 +479,81 @@ class RegimePermanente:
             if not 0 < eficiencia_carga <= 1 or not 0 < eficiencia_descarga <= 1:
                 raise ValueError("eficiências da bateria devem estar entre zero e um")
 
+        diesel_quantidade = _quantidade(diesel.get("quantidade", 1)) if diesel else 0
+        custo_oleo = _numero(
+            _primeiro_valor(
+                diesel,
+                "custo_oleo_diesel_por_litro",
+                "custo_oleo_diesel_litro",
+                "custo_oleo_diesel",
+                "custo_diesel_litro",
+                "custo_diesel",
+                "preco_oleo_diesel_litro",
+                "preco_diesel_litro",
+            ),
+            0.0,
+        )
+        consumo_especifico = _numero(
+            _primeiro_valor(
+                diesel,
+                "consumo_especifico_litros_por_kwh",
+                "consumo_diesel_l_kwh",
+                "consumo_oleo_diesel_litros_por_kwh",
+                "consumo_combustivel_litros_por_kwh",
+                "consumo_especifico",
+            ),
+            CONSUMO_ESPECIFICO_DIESEL_PADRAO_L_KWH,
+        )
+        custo_equipamento = _numero(
+            _primeiro_valor(
+                diesel,
+                "custo_equipamento",
+                "custo_investimento",
+                "custo_investimento_diesel",
+            ),
+            0.0,
+        )
+        operacao = diesel.get("operacao") if isinstance(diesel.get("operacao"), dict) else {}
+        tempo_operacao_bloco = _primeiro_valor(
+            operacao,
+            "tempo_operacao_h",
+            "tempo_operacao_gerador_h",
+            "horas_operacao",
+        )
+        if tempo_operacao_bloco is None:
+            tempo_operacao_bloco = _primeiro_valor(
+                diesel,
+                "tempo_operacao_h",
+                "tempo_operacao_gerador_h",
+                "horas_operacao",
+            )
+        tempo_operacao_configurado = (
+            tempo_operacao_override
+            if tempo_operacao_override is not None
+            else tempo_operacao_bloco
+        )
+        tempo_operacao = (
+            None
+            if tempo_operacao_configurado is None or tempo_operacao_configurado == ""
+            else _numero(tempo_operacao_configurado, None)
+        )
+        for nome, valor in (
+            ("custo_oleo_diesel_por_litro", custo_oleo),
+            ("consumo_especifico_litros_por_kwh", consumo_especifico),
+            ("custo_equipamento", custo_equipamento),
+        ):
+            if not math.isfinite(valor) or valor < 0:
+                raise ValueError(f"{nome} não pode ser negativo")
+        if tempo_operacao is not None:
+            if tempo_operacao < 0:
+                raise ValueError("tempo_operacao_h não pode ser negativo")
+            if not tempo_operacao.is_integer():
+                raise ValueError("tempo_operacao_h deve ser inteiro, pois o passo é de 1 hora")
+
+        potencia_diesel = max(
+            _numero(diesel.get("potencia_nominal_kw"), 0.0) * diesel_quantidade,
+            0.0,
+        )
         return _ParametrosOperacao(
             fator_potencia=fp,
             pv_kwp=max(pv_kwp, 0.0),
@@ -381,7 +571,60 @@ class RegimePermanente:
             permite_descarga=permite_descarga,
             janela_carga=janela_carga,
             janela_descarga=janela_descarga,
-            diesel_kw=max(_numero(diesel.get("potencia_nominal_kw"), 0.0) * _quantidade(diesel.get("quantidade", 1)), 0.0),
+            diesel_kw=potencia_diesel,
+            diesel_quantidade=diesel_quantidade,
+            diesel_custo_oleo_diesel_por_litro=custo_oleo,
+            diesel_consumo_especifico_litros_por_kwh=consumo_especifico,
+            diesel_custo_equipamento_por_unidade=custo_equipamento,
+            diesel_custo_equipamento_total=custo_equipamento * diesel_quantidade,
+            diesel_tempo_operacao_h=tempo_operacao,
+            eletrolisador_pem_potencia_stack_kw=(
+                parametros_eletrolisador["potencia_stack_kw"] if parametros_eletrolisador else 0.0
+            ),
+            eletrolisador_pem_potencia_ac_kw=(
+                parametros_eletrolisador["potencia_ac_kw"] if parametros_eletrolisador else 0.0
+            ),
+            eletrolisador_pem_potencia_reativa_ac_kvar=(
+                parametros_eletrolisador["potencia_reativa_ac_kvar"] if parametros_eletrolisador else 0.0
+            ),
+            eletrolisador_pem_quantidade=(
+                parametros_eletrolisador["quantidade"] if parametros_eletrolisador else 0
+            ),
+            gerador_hidrogenio_pem_potencia_stack_kw=(
+                parametros_gerador_hidrogenio["potencia_stack_kw"]
+                if parametros_gerador_hidrogenio
+                else 0.0
+            ),
+            gerador_hidrogenio_pem_potencia_ac_kw=(
+                parametros_gerador_hidrogenio["potencia_ac_kw"]
+                if parametros_gerador_hidrogenio
+                else 0.0
+            ),
+            gerador_hidrogenio_pem_consumo_h2_kg_h=(
+                parametros_gerador_hidrogenio["consumo_h2"]["vazao_h2_tanque_kg_h"]
+                if parametros_gerador_hidrogenio
+                else 0.0
+            ),
+            gerador_hidrogenio_pem_quantidade=(
+                parametros_gerador_hidrogenio["quantidade"]
+                if parametros_gerador_hidrogenio
+                else 0
+            ),
+            motor_hidrogenio_potencia_ac_kw=(
+                parametros_motor_hidrogenio["potencia_ac_kw"]
+                if parametros_motor_hidrogenio
+                else 0.0
+            ),
+            motor_hidrogenio_consumo_h2_kg_h=(
+                parametros_motor_hidrogenio["consumo_h2_kg_h"]
+                if parametros_motor_hidrogenio
+                else 0.0
+            ),
+            motor_hidrogenio_quantidade=(
+                parametros_motor_hidrogenio["quantidade"]
+                if parametros_motor_hidrogenio
+                else 0
+            ),
         )
 
     @staticmethod
@@ -389,6 +632,11 @@ class RegimePermanente:
         painel = _primeiro(documento, "painel_info")
         bateria = _primeiro(documento, "bateria_info")
         diesel = _primeiro(documento, "geradordiesel_info")
+        eletrolisador = _primeiro(documento, "eletrolisador_pem_info")
+        gerador_hidrogenio = _primeiro(documento, "gerador_hidrogenio_info")
+        if not gerador_hidrogenio:
+            gerador_hidrogenio = _primeiro(documento, "celula_combustivel_pem_info")
+        motor_hidrogenio = _primeiro(documento, "motor_hidrogenio_info")
         nomes_pv = {str(painel.get("pv_id"))} if painel.get("pv_id") else set()
         nomes_bess = {str(bateria.get("bateria_id"))} if bateria.get("bateria_id") else set()
         nomes_diesel = {str(diesel.get("diesel_id"))} if diesel.get("diesel_id") else set()
@@ -396,14 +644,43 @@ class RegimePermanente:
         bess = [int(idx) for idx, row in net.sgen.iterrows() if str(row.get("name")) in nomes_bess]
         diesel_sgen = [int(idx) for idx, row in net.sgen.iterrows() if str(row.get("name")) in nomes_diesel]
         diesel_gen = [int(idx) for idx, row in net.gen.iterrows() if str(row.get("name")) in nomes_diesel]
+        nomes_h2 = set()
+        if gerador_hidrogenio:
+            nomes_h2.add(
+                str(
+                    gerador_hidrogenio.get("gerador_id")
+                    or gerador_hidrogenio.get("id_gerador")
+                    or "Gerador_Hidrogenio_PEM_1"
+                )
+            )
+        if motor_hidrogenio:
+            nomes_h2.add(
+                str(
+                    motor_hidrogenio.get("motor_id")
+                    or motor_hidrogenio.get("gerador_id")
+                    or motor_hidrogenio.get("id_gerador")
+                    or "Gerador_Motor_H2_1"
+                )
+            )
+        h2_gen = [int(idx) for idx, row in net.gen.iterrows() if str(row.get("name")) in nomes_h2]
+        nome_eletrolisador = str(
+            eletrolisador.get("eletrolisador_id")
+            or eletrolisador.get("id_eletrolisador")
+            or "Eletrolisador_PEM_1"
+        )
+        eletrolisador_load = [
+            int(idx) for idx, row in net.load.iterrows() if str(row.get("name")) == nome_eletrolisador
+        ] if eletrolisador else []
         pcc_id = str((_primeiro(documento, "barramento_info")).get("bus_id") or "Bus_ac_1")
         pcc = next((int(idx) for idx, row in net.bus.iterrows() if str(row.get("name")) == pcc_id), 0)
         return {
             "load": [int(idx) for idx in net.load.index],
+            "eletrolisador_load": eletrolisador_load,
             "pv": pv,
             "bess": bess,
             "diesel_sgen": diesel_sgen,
             "gen": diesel_gen,
+            "h2_gen": h2_gen,
             "pcc": pcc,
         }
 
@@ -444,6 +721,10 @@ class RegimePermanente:
         load_idx = indices["load"][0]
         net.load.at[load_idx, "p_mw"] = demanda_kw / 1000.0
         net.load.at[load_idx, "q_mvar"] = demanda_kw * math.tan(math.acos(parametros.fator_potencia)) / 1000.0
+        for idx in indices["eletrolisador_load"]:
+            divisor = max(len(indices["eletrolisador_load"]), 1)
+            net.load.at[idx, "p_mw"] = parametros.eletrolisador_pem_potencia_ac_kw / 1000.0 / divisor
+            net.load.at[idx, "q_mvar"] = parametros.eletrolisador_pem_potencia_reativa_ac_kvar / 1000.0 / divisor
         for idx in indices["pv"]:
             net.sgen.at[idx, "p_mw"] = pv_kw / 1000.0 / max(len(indices["pv"]), 1)
             net.sgen.at[idx, "q_mvar"] = 0.0
@@ -462,6 +743,10 @@ class RegimePermanente:
         indices: dict[str, list[int] | int | None],
         instante: datetime,
         demanda_kw: float,
+        demanda_total_kw: float,
+        eletrolisador_pem_kw: float,
+        gerador_hidrogenio_pem_kw: float,
+        motor_hidrogenio_kw: float,
         pv_bruta_kw: float,
         pv_kw: float,
         bateria_kw: float,
@@ -470,6 +755,9 @@ class RegimePermanente:
         soc_kwh: float,
         deficit_kw: float,
         curtailment_kw: float,
+        horas_operacao_gerador_h: float,
+        consumo_oleo_diesel_litros: float,
+        custo_oleo_diesel: float,
     ) -> dict[str, Any]:
         pp = _importar_pandapower()
         passo: dict[str, Any] = {
@@ -478,10 +766,17 @@ class RegimePermanente:
             "dia_semana": instante.weekday(),
             "tipo_dia": "util" if instante.weekday() < 5 else "fim_semana",
             "demanda_kw": round(demanda_kw, 6),
+            "eletrolisador_pem_kw": round(eletrolisador_pem_kw, 6),
+            "gerador_hidrogenio_pem_kw": round(gerador_hidrogenio_pem_kw, 6),
+            "motor_hidrogenio_kw": round(motor_hidrogenio_kw, 6),
+            "demanda_total_kw": round(demanda_total_kw, 6),
             "pv_bruta_kw": round(pv_bruta_kw, 6),
             "pv_kw": round(pv_kw, 6),
             "bateria_kw": round(bateria_kw, 6),
             "diesel_kw": round(diesel_kw, 6),
+            "horas_operacao_gerador_h": round(horas_operacao_gerador_h, 6),
+            "consumo_oleo_diesel_litros": round(consumo_oleo_diesel_litros, 6),
+            "custo_oleo_diesel": round(custo_oleo_diesel, 6),
             "rede_kw": round(rede_kw, 6),
             "soc_kwh": round(soc_kwh, 6),
             "deficit_kw": round(deficit_kw, 6),
@@ -515,6 +810,24 @@ class RegimePermanente:
             "horas_convergidas": len(convergidos),
             "horas_nao_convergidas": len(passos) - len(convergidos),
             "energia_carga_kwh": round(sum(passo["demanda_kw"] for passo in passos), 6),
+            "energia_eletrolisador_pem_kwh": round(
+                sum(passo["eletrolisador_pem_kw"] for passo in passos), 6
+            ),
+            "energia_gerador_hidrogenio_pem_kwh": round(
+                sum(passo["gerador_hidrogenio_pem_kw"] for passo in passos), 6
+            ),
+            "consumo_h2_gerador_pem_kg": round(
+                parametros.gerador_hidrogenio_pem_consumo_h2_kg_h * len(passos), 9
+            ),
+            "energia_motor_hidrogenio_kwh": round(
+                sum(passo["motor_hidrogenio_kw"] for passo in passos), 6
+            ),
+            "consumo_h2_motor_kg": round(
+                parametros.motor_hidrogenio_consumo_h2_kg_h * len(passos), 9
+            ),
+            "energia_carga_total_kwh": round(
+                sum(passo["demanda_total_kw"] for passo in passos), 6
+            ),
             "energia_pv_kwh": round(sum(passo["pv_kw"] for passo in passos), 6),
             "energia_bateria_carga_kwh": round(sum(max(-passo["bateria_kw"], 0.0) for passo in passos), 6),
             "energia_bateria_descarga_kwh": round(sum(max(passo["bateria_kw"], 0.0) for passo in passos), 6),
@@ -531,6 +844,63 @@ class RegimePermanente:
             "carregamento_maximo_linha_percentual": max((p["carregamento_maximo_linha_percentual"] for p in convergidos if p["carregamento_maximo_linha_percentual"] is not None), default=None),
             "horas_com_deficit": sum(1 for passo in passos if passo["deficit_kw"] > 0),
             "erros": [passo["erro"] for passo in passos if passo.get("erro")],
+        }
+
+    @staticmethod
+    def _analise_economica(
+        passos: list[dict[str, Any]], parametros: _ParametrosOperacao
+    ) -> dict[str, Any]:
+        """Calcula os custos do diesel no horizonte efetivamente simulado.
+
+        O custo do equipamento é um CAPEX único informado por grupo. Portanto,
+        ele fica separado do custo operacional e só entra em
+        ``custo_total_periodo`` quando for maior que zero. Valor zero significa
+        que o grupo já existe e não deve ser contabilizado no estudo.
+        """
+
+        energia_diesel_kwh = sum(passo["diesel_kw"] for passo in passos)
+        horas_operacao = sum(passo["horas_operacao_gerador_h"] for passo in passos)
+        consumo_litros = sum(passo["consumo_oleo_diesel_litros"] for passo in passos)
+        custo_combustivel = sum(passo["custo_oleo_diesel"] for passo in passos)
+        custo_equipamento = parametros.diesel_custo_equipamento_total
+        custo_total = custo_combustivel + custo_equipamento
+        return {
+            "moeda": "BRL",
+            "horizonte_simulado_h": len(passos),
+            "tempo_operacao_gerador_configurado_h": parametros.diesel_tempo_operacao_h,
+            "horas_operacao_gerador_h": round(horas_operacao, 6),
+            "energia_diesel_kwh": round(energia_diesel_kwh, 6),
+            "consumo_especifico_litros_por_kwh": round(
+                parametros.diesel_consumo_especifico_litros_por_kwh, 6
+            ),
+            "consumo_oleo_diesel_litros": round(consumo_litros, 6),
+            "custo_oleo_diesel_por_litro": round(
+                parametros.diesel_custo_oleo_diesel_por_litro, 6
+            ),
+            "custo_combustivel_periodo": round(custo_combustivel, 6),
+            "custo_oleo_diesel": round(custo_combustivel, 6),
+            "custo_diesel": round(custo_combustivel, 6),
+            "custo_equipamento_por_unidade": round(
+                parametros.diesel_custo_equipamento_por_unidade, 6
+            ),
+            "custo_equipamento": round(custo_equipamento, 6),
+            "quantidade_equipamentos": parametros.diesel_quantidade,
+            "gerador_diesel_configurado": parametros.diesel_quantidade > 0,
+            "equipamento_existente": (
+                parametros.diesel_quantidade > 0 and custo_equipamento == 0.0
+            ),
+            "custo_equipamento_considerado": custo_equipamento > 0.0,
+            "custo_operacional_periodo": round(custo_combustivel, 6),
+            "custo_total_periodo": round(custo_total, 6),
+            "custo_total": round(custo_total, 6),
+            "custo_combustivel_por_kwh_diesel": round(
+                custo_combustivel / energia_diesel_kwh, 6
+            )
+            if energia_diesel_kwh > 0
+            else 0.0,
+            "custo_total_por_kwh_diesel": round(custo_total / energia_diesel_kwh, 6)
+            if energia_diesel_kwh > 0
+            else 0.0,
         }
 
 
@@ -574,6 +944,13 @@ def _normalizar_configuracao_regime(configuracao: dict[str, Any]) -> dict[str, A
         "curva_carga": ("curva_carga", "Curva_Carga"),
         "escala_carga": ("escala_carga", "Escala_Carga"),
         "dia_semana": ("dia_semana", "Dia_Semana"),
+        "tempo_operacao_gerador_h": (
+            "tempo_operacao_gerador_h",
+            "Tempo_Operacao_Gerador_h",
+            "Tempo_Operacao_Gerador",
+            "tempo_operacao_h",
+            "Tempo_Operacao_h",
+        ),
     }
     normalizada: dict[str, Any] = {}
     for destino, chaves in aliases.items():
@@ -582,6 +959,15 @@ def _normalizar_configuracao_regime(configuracao: dict[str, Any]) -> dict[str, A
                 normalizada[destino] = configuracao[chave]
                 break
     return normalizada
+
+
+def _primeiro_valor(registro: dict[str, Any], *chaves: str) -> Any:
+    """Retorna o primeiro valor preenchido entre aliases de um registro."""
+
+    for chave in chaves:
+        if registro.get(chave) is not None:
+            return registro[chave]
+    return None
 
 
 def _numero(valor: Any, padrao: float | None) -> float:

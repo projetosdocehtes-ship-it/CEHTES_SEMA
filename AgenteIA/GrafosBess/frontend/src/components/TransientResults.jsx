@@ -1,6 +1,6 @@
 const colors = ['#2563eb', '#d97706', '#16a34a', '#9333ea', '#dc2626']
 
-function TimeChart({ title, unit, series, keys, event, milestones = [] }) {
+export function TimeChart({ title, unit, series, keys, event, milestones = [] }) {
   const times = series.tempo_s || []
   const valid = keys.filter(([key]) => series[key]?.some(Number.isFinite))
   if (!times.length || !valid.length) return null
@@ -17,7 +17,7 @@ function TimeChart({ title, unit, series, keys, event, milestones = [] }) {
       {milestones.filter(m => m.tempo_s >= start && m.tempo_s <= end).map((m, i) => <g key={i}><line x1={x(m.tempo_s)} x2={x(m.tempo_s)} y1="40" y2="270" stroke="#64748b" strokeDasharray="5 4"><title>{m.nome}: {m.tempo_s} s</title></line><text x={x(m.tempo_s) + 3} y={55 + i * 16} fontSize="11" fill="#475569">{i + 1}</text></g>)}
       {[0, 1, 2, 3, 4].map(i => { const v = low + (high - low) * i / 4; const t = start + (end - start) * i / 4; return <g key={i}><line x1="70" x2="870" y1={y(v)} y2={y(v)} stroke="#e2e8f0" /><text x="62" y={y(v) + 4} textAnchor="end" fontSize="12">{v.toFixed(2)}</text><text x={x(t)} y="296" textAnchor="middle" fontSize="12">{t.toFixed(2)} s</text></g> })}
       {valid.map(([key, label], index) => <path key={key} d={times.map((t, i) => Number.isFinite(series[key][i]) ? `${i === 0 || !Number.isFinite(series[key][i - 1]) ? 'M' : 'L'} ${x(t).toFixed(2)} ${y(series[key][i]).toFixed(2)}` : '').join(' ')} fill="none" stroke={colors[index % colors.length]} strokeWidth="2"><title>{label}</title></path>)}
-      <text x="70" y="24" fontSize="13">Faixa rosa: período do evento</text>
+      {!event.ocultarLegenda && <text x="70" y="24" fontSize="13">Faixa rosa: período do evento</text>}
     </svg>
     <div className="transient-legend">{valid.map(([key, label], i) => <span key={key} style={{ color: colors[i % colors.length] }}>● {label}</span>)}</div>
   </figure>

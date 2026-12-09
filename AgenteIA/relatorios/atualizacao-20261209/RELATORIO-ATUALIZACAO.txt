@@ -1,0 +1,121 @@
+RELATÓRIO DE ATUALIZAÇÃO — CEHTES SEMA / MICRORREDES
+Data: 09/12/2026
+
+ORIGEM E DESTINO
+Origem: C:\Cethes\analise-microrredes-main\analise-microrredes-main
+Destino: C:\Cethes\CEHTES_SEMA\CEHTES_SEMA\AgenteIA\microrredes
+Interface integrada: http://127.0.0.1:5173/
+Foram identificados 11 arquivos novos e 17 arquivos com alterações efetivas
+no pacote recebido. Diferenças apenas de final de linha foram ignoradas.
+Os arquivos locais ausentes no pacote, incluindo old/ e resultados/, foram
+preservados. Não foram alterados os projetos salvos nem o banco de dados.
+
+MELHORIAS RECEBIDAS
+- Modelos de eletrólisador PEM, célula a combustível PEM, gerador PEMFC
+  Padullès-I, motor a hidrogênio e armazenamento de H2.
+- Estudos transitórios de eletrólisador e ciclo integrado de hidrogênio.
+- Fluxo de potência e regime permanente com equipamentos de hidrogênio.
+- Limitação do tempo de operação do gerador no regime permanente.
+- Transitório FV+BESS com a carga conectada no instante inicial e registro
+  de ligação do diesel. Novo exemplo de ligação do diesel à rede.
+- Exemplos de entrada, CLI, documentação de modelos e testes atualizados.
+- Visualização HTML demonstrativa recebida preservada em visualizacoes/.
+As funções recebidas estão no motor; isso não significa que todos os novos
+parâmetros tenham sido adicionados ao catálogo ou ao editor unifilar.
+
+INTEGRAÇÃO NO GRAFOSBESS
+A aba Resultado agora contém “Microrredes — ciclo de hidrogênio”.
+Permite executar a demonstração Padullès-I ou importar JSON com parâmetros
+próprios. Exibe potência do gerador, consumo do eletrólisador, potência
+líquida, estoque de H2 e resumo de massa e energia.
+Endpoint novo: POST /api/microrredes/hidrogenio/.
+Limite da interface: 10.000 passos; importação de arquivo até 1 MB.
+O estudo de H2 é independente do projeto selecionado e não altera seu
+diagrama. Ele não comprova atendimento da carga de 120 kW pelo H2.
+O fluxo de potência existente já utiliza o motor atualizado.
+
+COMPATIBILIDADE PRESERVADA
+1. A versão recebida removia nomes_barras e nomes_linhas da resposta do
+   fluxo. Esses metadados foram mantidos para os gráficos do GrafosBess.
+2. A versão recebida regredia o cálculo de horas_equivalentes_falta:
+   contava amostras como segundos. Foi preservada a integração pelos
+   intervalos de tempo reais, sem somar duração após a última amostra.
+   O teste cobre passos de 0,01 s e 0,005 s e falta ativa no fim do ensaio.
+3. A análise automática de relatórios e o cenário local de falha da rede
+   com BESS e diesel foram mantidos.
+
+VALIDAÇÃO
+- 42 testes do módulo microrredes aprovados.
+- 19 testes do backend aprovados, incluindo conservação de massa de H2,
+  rejeição de entrada inválida, limite de passos e cenários existentes.
+- Build final do frontend aprovado: 93 módulos transformados.
+- Interface e API responderam HTTP 200.
+- Fluxo de potência executado pela API com o diagrama salvo de Projeto
+  Exemplo: status ok e nomes das barras preservados.
+- Demonstração de H2 executada pela API e pelo botão na interface.
+  201 amostras, duração 20 s, potência máxima 5.720,022 W,
+  energia gerada 0,024577365 kWh e consumo de 0,01612704 kg de H2.
+  Estoque inicial 1 kg; final 0,98387296 kg.
+  A demonstração mantém corrente do eletrólisador em zero: não houve
+  produção de H2 nesse ensaio. Parâmetros são ilustrativos.
+
+LIMITES E OPERAÇÃO
+Modelos reduzidos não substituem validação com dados reais de equipamentos.
+Não foi feita calibração física dos novos modelos nem ensaio de campo.
+A suíte não prova todos os casos possíveis de entradas e operação.
+O serviço ativo usa C:\Program Files\Python313\python.exe.
+O antigo GrafosBess/backend/.venv aponta para C:\Python314\python.exe,
+que não existe mais. Esse ambiente não foi apagado nem recriado; o serviço
+ativo funcionou e foi validado usando o Python 3.13 já instalado.
+Publicação na branch main autorizada em 09/12/2026. Este relatório acompanha
+o commit de integração, com os dois READMEs atualizados.
+
+COMO VER
+Abra http://127.0.0.1:5173/, atualize a página e selecione Resultado.
+Clique “Executar ciclo de hidrogênio”. Para dados próprios, use o campo
+“Importar parâmetros do ciclo (JSON)” e o esquema documentado em
+microrredes/docs/modelo_ciclo_hidrogenio.md.
+
+RASTREABILIDADE
+Backup dos arquivos anteriores: C:\Users\bierl\AppData\Local\Temp\cehtes-atualizacao-20261209-154323
+Manifesto: manifesto.json (hash recebido e hash integrado de cada arquivo).
+Resultados: ensaio-hidrogenio.json e fluxo-projeto.json.
+Logs: testes-microrredes.txt, testes-backend.txt e build-frontend.txt.
+
+ARQUIVOS DO PACOTE RECEBIDO
+- alterado: .gitignore
+- alterado: docs/ENTRADAS_GERADOR_DIESEL.md
+- adicionado: docs/modelo_ciclo_hidrogenio.md
+- alterado: docs/testing/QUALITY_PLAN.md
+- alterado: docs/testing/TEST_MATRIX.md
+- adicionado: Entradas/ciclo_pemfc_opem_padulles_demo.json
+- alterado: Entradas/Entradas_microrrede_completa.json
+- alterado: Entradas/Entradas_regime_permanente_diesel.json
+- adicionado: Entradas/Entradas_transitorio_diesel_ligacao_rede.json
+- alterado: Equipamentos/__init__.py
+- adicionado: Equipamentos/celula_combustivel_pem.py
+- adicionado: Equipamentos/eletrolisador_pem.py
+- adicionado: Equipamentos/gerador_motor_hidrogenio.py
+- adicionado: Equipamentos/gerador_pemfc_opem.py
+- adicionado: Equipamentos/hidrogenio.py
+- alterado: microrredes/__init__.py
+- alterado: microrredes/analises/__init__.py
+- alterado: microrredes/analises/fluxo_potencia.py
+- alterado: microrredes/analises/regime_permanente.py
+- alterado: microrredes/analises/transitorio_bess_fv.py
+- adicionado: microrredes/analises/transitorio_ciclo_hidrogenio.py
+- adicionado: microrredes/analises/transitorio_eletrolisador_pem.py
+- alterado: microrredes/analises/transitorio_gerador_diesel.py
+- alterado: microrredes/cli.py
+- alterado: README.md
+- alterado: tests/test_regime_permanente.py
+- alterado: tests/test_transitorio_bess_fv.py
+- adicionado: visualizacoes/pemfc-padulles-transient.html
+
+ARQUIVOS DE INTEGRAÇÃO
+- GrafosBess/backend/energia/hidrogenio.py
+- GrafosBess/backend/energia/test_hidrogenio.py
+- GrafosBess/backend/energia/urls.py
+- GrafosBess/frontend/src/App.jsx
+- GrafosBess/frontend/src/components/HydrogenStudy.jsx
+- GrafosBess/frontend/src/components/TransientResults.jsx

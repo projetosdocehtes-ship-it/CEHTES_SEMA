@@ -4,6 +4,19 @@ Este repositório reúne o simulador visual de usinas fotovoltaicas e armazename
 
 **FV** significa geração fotovoltaica; **BESS** é o sistema de armazenamento de energia em baterias; **MPPT** é o controle de rastreamento do ponto de máxima potência dos módulos FV.
 
+## Atualização de microrredes — 09/12/2026
+
+- Novos modelos de eletrólisador PEM, tanque de H₂, célula a combustível PEM/Padullès-I e motor a hidrogênio.
+- Evolução do fluxo de potência, regime permanente e transitório FV+BESS, incluindo ligação do diesel e limite de tempo de operação.
+- Em **Resultado → Microrredes — ciclo de hidrogênio**, execute a demonstração ou importe parâmetros JSON para visualizar potências, estoque de H₂ e resumo de massa e energia.
+- Preservados os nomes das barras/linhas nos gráficos e o cálculo das horas equivalentes de falta pela duração real dos intervalos.
+
+O ciclo de hidrogênio é um estudo independente do diagrama selecionado. A demonstração usa parâmetros ilustrativos e eletrólisador sem corrente; não comprova atendimento da carga de 120 kW. Nem todos os parâmetros novos do motor estão disponíveis no catálogo/unifilar.
+
+Validação: **42 testes do motor + 19 testes do backend aprovados**, build do frontend concluído, fluxo do projeto e demonstração de H₂ executados pela API, gráficos conferidos na interface.
+
+Consulte o [relatório da atualização](AgenteIA/relatorios/atualizacao-20261209/RELATORIO-ATUALIZACAO.txt) e a [documentação do ciclo de hidrogênio](AgenteIA/microrredes/docs/modelo_ciclo_hidrogenio.md).
+
 ## O que o projeto oferece
 
 - **GrafosBess:** editor visual de diagramas, catálogo de componentes, configuração do projeto e simulação de sistemas com FV, bateria, inversor, carga, rede e gerador diesel.

@@ -2,6 +2,7 @@
 
 | Área | Teste | Evidência |
 |---|---|---|
+| Economia do regime permanente | custo do óleo diesel, consumo específico, CAPEX opcional, equipamento existente e limite de horas do gerador | `tests/test_regime_permanente.py` |
 | Fundamentos | gross-up do ICMS e comparação Azul/Verde | `tests/test_fundamentais.py` |
 | Dados | unidade, modalidade, grupo e vigência do snapshot | `tests/test_tarifas_aneel.py` |
 | Fluxo | convergência e tensões da rede demo | `tests/test_analises_eletricas.py` |

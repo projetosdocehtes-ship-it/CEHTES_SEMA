@@ -424,8 +424,7 @@ def _resumo(serie: list[dict[str, Any]], gerador: ConfiguracaoGeradorDiesel) -> 
         "tensao_min_pu": min(tensoes, default=None),
         "tensao_max_pu": max(tensoes, default=None),
         "corrente_curto_max_ka": max(correntes_curto, default=0.0),
-        # Cada amostra descreve o estado até a próxima; a última não
-        # acrescenta um intervalo além da duração efetivamente simulada.
+        # Integra intervalos reais; a ultima amostra nao acrescenta duracao.
         "horas_equivalentes_falta": sum(
             max(0.0, proximo["tempo_s"] - atual["tempo_s"])
             for atual, proximo in zip(serie, serie[1:])

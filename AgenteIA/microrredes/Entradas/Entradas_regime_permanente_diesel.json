@@ -83,6 +83,12 @@
       "xdss_pu": 0.20,
       "xd_pu": 0.35,
       "rdss_ohm": 0.01,
+      "custo_oleo_diesel_por_litro": 6.50,
+      "consumo_especifico_litros_por_kwh": 0.25,
+      "custo_equipamento": 0.0,
+      "operacao": {
+        "tempo_operacao_h": 24
+      },
       "quantidade": 1
     }
   ],

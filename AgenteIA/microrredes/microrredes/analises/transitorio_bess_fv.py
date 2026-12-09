@@ -221,7 +221,14 @@ class TransitorioBessFV:
             [_carga_no_instante(float(instante), carga_inicial_kw, eventos) for instante in tempo],
             dtype=float,
         )
-        carga_kw_t = self._primeira_ordem(carga_alvo_kw, tempo, tau_s=0.08)
+        # Nos casos integrados a carga já está conectada em t=0. A resposta
+        # de primeira ordem fica reservada para degraus posteriores.
+        carga_kw_t = self._primeira_ordem(
+            carga_alvo_kw,
+            tempo,
+            tau_s=0.08,
+            inicial=float(carga_alvo_kw[0]),
+        )
 
         bess = _bess_do_documento(documento)
         soc = np.zeros(numero_passos, dtype=float)
@@ -239,6 +246,7 @@ class TransitorioBessFV:
         serie: dict[str, list[Any]] = {
             "tempo_s": tempo.tolist(),
             "falha_ativa": falha_ativa.astype(int).tolist(),
+            "gerador_ligado": [],
             "pv_kw": [],
             "carga_kw": [],
             "bess_kw": [],
@@ -277,7 +285,12 @@ class TransitorioBessFV:
             evento_curto = _evento_curto_no_instante(instante, eventos)
             falha_curto = evento_curto is not None
             residual_kw = carga_kw - pv_atual_kw - bateria_kw
-            diesel_habilitado = (not on_grid) or bool(documento.get("operar_diesel_on_grid", False))
+            evento_ligacao = _evento_ligacao_no_instante(instante, eventos)
+            diesel_habilitado = (
+                (not on_grid)
+                or bool(documento.get("operar_diesel_on_grid", False))
+                or evento_ligacao is not None
+            )
             if diesel_habilitado:
                 potencia_alvo_diesel_kw = max(residual_kw, 0.0)
                 p_min = config_diesel.gerador.potencia_minima_kw
@@ -339,6 +352,7 @@ class TransitorioBessFV:
             corrente_pcc_a = abs(potencia_pcc_mva) * 1000.0 / (math.sqrt(3.0) * 0.38)
 
             serie["pv_kw"].append(round(pv_atual_kw, 6))
+            serie["gerador_ligado"].append(int(diesel_habilitado))
             serie["carga_kw"].append(round(carga_kw, 6))
             serie["bess_kw"].append(round(bateria_kw, 6))
             serie["rede_kw"].append(round(rede_kw, 6))
@@ -386,6 +400,7 @@ class TransitorioBessFV:
                 "perda_fracao": strings_perdidas / strings_totais,
             },
             "eventos_diesel": [event.__dict__ for event in eventos],
+            "tempo_ligacao_gerador_s": _tempo_primeira_ligacao(eventos),
             "avisos": avisos,
             "pandapower": {
                 "rede_entrada": rede_pandapower,
@@ -406,6 +421,7 @@ class TransitorioBessFV:
                 "frequencia_min_hz": min(serie["frequencia_hz"]),
                 "frequencia_max_hz": max(serie["frequencia_hz"]),
                 "diesel_potencia_max_kw": max(serie["diesel_kw"]),
+                "tempo_ligacao_gerador_s": _tempo_primeira_ligacao(eventos),
                 "soc_inicial": serie["soc"][0],
                 "soc_final": serie["soc"][-1],
             },
@@ -508,9 +524,19 @@ class TransitorioBessFV:
         fim = float(resultado["contingencia"]["fim_s"])
 
         def marcar_evento(ax: Any) -> None:
-            ax.axvspan(inicio, fim, color="tab:red", alpha=0.16, label="Perda de strings FV")
-            ax.axvline(inicio, color="tab:red", linestyle="--", linewidth=0.9)
-            ax.axvline(fim, color="tab:green", linestyle="--", linewidth=0.9, label="Restabelecimento")
+            if fim >= float(tempo[0]) and inicio <= float(tempo[-1]):
+                ax.axvspan(inicio, fim, color="tab:red", alpha=0.16, label="Perda de strings FV")
+                ax.axvline(inicio, color="tab:red", linestyle="--", linewidth=0.9)
+                ax.axvline(fim, color="tab:green", linestyle="--", linewidth=0.9, label="Restabelecimento")
+            tempo_ligacao = resultado.get("tempo_ligacao_gerador_s")
+            if tempo_ligacao is not None:
+                ax.axvline(
+                    float(tempo_ligacao),
+                    color="tab:purple",
+                    linestyle=":",
+                    linewidth=1.1,
+                    label="Ligacao do gerador",
+                )
             ax.grid(True, alpha=0.3)
 
         saidas: list[str] = []
@@ -552,6 +578,33 @@ class TransitorioBessFV:
         fig.savefig(caminho, dpi=150)
         plt.close(fig)
         saidas.append(str(caminho))
+
+        if "diesel_kw" in serie:
+            fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
+            axes[0].plot(tempo, serie["rede_kw"], label="Rede", linewidth=1.1)
+            axes[0].plot(tempo, serie["diesel_kw"], label="Diesel eletrico", linewidth=1.1)
+            axes[0].plot(
+                tempo,
+                serie["potencia_mecanica_diesel_kw"],
+                label="Diesel mecanico",
+                linewidth=1.1,
+            )
+            axes[0].set_ylabel("Potencia [kW]")
+            axes[0].set_title("Transitorio do gerador diesel conectado a rede")
+            marcar_evento(axes[0])
+            axes[0].legend(ncol=2)
+            axes[1].plot(tempo, serie["frequencia_hz"], label="Frequencia", color="tab:orange")
+            axes[1].plot(tempo, serie["tensao_pcc_pu"], label="Tensao PCC [pu]", color="tab:blue")
+            axes[1].axhline(60.0, color="tab:orange", linestyle=":", linewidth=0.9)
+            axes[1].set_ylabel("Hz / pu")
+            axes[1].set_xlabel("Tempo [s]")
+            marcar_evento(axes[1])
+            axes[1].legend(ncol=2)
+            fig.tight_layout()
+            caminho = pasta / "transitorio_diesel.png"
+            fig.savefig(caminho, dpi=150)
+            plt.close(fig)
+            saidas.append(str(caminho))
         return saidas
 
 
@@ -701,6 +754,40 @@ def _evento_curto_no_instante(
         and evento.ativo(instante)
     ]
     return ativos[-1] if ativos else None
+
+
+def _evento_ligacao_no_instante(
+    instante: float,
+    eventos: tuple[EventoGeradorDiesel, ...],
+) -> EventoGeradorDiesel | None:
+    """Retorna o evento que conecta o grupo diesel ao barramento/rede."""
+
+    ativos = [
+        evento
+        for evento in eventos
+        if evento.tipo in {
+            "ligacao_gerador_rede",
+            "ligacao_diesel_rede",
+            "conexao_gerador",
+            "entrada_gerador_rede",
+        }
+        and evento.ativo(instante)
+    ]
+    return ativos[-1] if ativos else None
+
+
+def _tempo_primeira_ligacao(eventos: tuple[EventoGeradorDiesel, ...]) -> float | None:
+    tempos = [
+        float(evento.inicio_s)
+        for evento in eventos
+        if evento.tipo in {
+            "ligacao_gerador_rede",
+            "ligacao_diesel_rede",
+            "conexao_gerador",
+            "entrada_gerador_rede",
+        }
+    ]
+    return min(tempos) if tempos else None
 
 
 def _limitar(valor: float, minimo: float, maximo: float) -> float:

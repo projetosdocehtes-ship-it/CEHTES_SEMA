@@ -1,3 +1,4 @@
+from .hidrogenio import ciclo_hidrogenio_view
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
@@ -26,6 +27,7 @@ router.register(r"historico-ia", HistoricoSugestaoIAViewSet)
 router.register(r"cenarios", CenarioSimulacaoViewSet)
 
 urlpatterns = [
+    path("microrredes/hidrogenio/", ciclo_hidrogenio_view, name="ciclo_hidrogenio"),
     path('equipamentos/simular/', equipamentos_view, name='equipamentos_simular'),
     path("", include(router.urls)),
     path("simular/", simular_view, name="simular_view"),

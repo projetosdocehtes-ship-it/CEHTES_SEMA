@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from microrredes.analises.regime_permanente import (
     ConfiguracaoRegimePermanente,
     ErroPerfilCarga,
@@ -127,3 +129,71 @@ def test_curva_carga_pode_ser_sobrescrita_por_arquivo_proprio(tmp_path):
 
     assert resultado["arquivo_curva_carga"] == str(curva.resolve())
     assert [passo["demanda_kw"] for passo in resultado["passos_horarios"]] == [1.0, 1.0]
+
+
+def test_regime_permanente_calcula_custo_do_diesel_e_capex_opcional(tmp_path):
+    documento = json.loads(ENTRADA_DIESEL.read_text(encoding="utf-8"))
+    documento["cargas_info"][0]["curva_carga"] = str(CURVA_EXEMPLO)
+    diesel = documento["geradordiesel_info"][0]
+    diesel.update(
+        {
+            "custo_diesel_litro": 6.50,
+            "consumo_diesel_l_kwh": 0.25,
+            "custo_equipamento": 360000.0,
+        }
+    )
+    entrada = tmp_path / "diesel_economia.json"
+    entrada.write_text(json.dumps(documento), encoding="utf-8")
+
+    resultado = RegimePermanente(
+        ConfiguracaoRegimePermanente(
+            entrada=entrada,
+            periodo="24h",
+            tipo_dia="util",
+            horas=4,
+        )
+    ).executar()
+
+    economia = resultado["analise_economica"]
+    energia_diesel = economia["energia_diesel_kwh"]
+    assert energia_diesel > 0.0
+    assert economia["consumo_oleo_diesel_litros"] == pytest.approx(energia_diesel * 0.25)
+    assert economia["custo_oleo_diesel"] == pytest.approx(energia_diesel * 0.25 * 6.50)
+    assert economia["custo_equipamento"] == pytest.approx(360000.0)
+    assert economia["custo_total_periodo"] == pytest.approx(
+        economia["custo_oleo_diesel"] + economia["custo_equipamento"]
+    )
+    assert economia["custo_equipamento_considerado"] is True
+    assert economia["equipamento_existente"] is False
+
+
+def test_tempo_de_operacao_do_gerador_limita_despacho_e_custo(tmp_path):
+    documento = json.loads(ENTRADA_DIESEL.read_text(encoding="utf-8"))
+    documento["cargas_info"][0]["curva_carga"] = str(CURVA_EXEMPLO)
+    documento["geradordiesel_info"][0].update(
+        {
+            "custo_diesel_litro": 6.50,
+            "consumo_diesel_l_kwh": 0.25,
+            "custo_investimento": 0.0,
+        }
+    )
+    entrada = tmp_path / "diesel_horas.json"
+    entrada.write_text(json.dumps(documento), encoding="utf-8")
+
+    resultado = RegimePermanente(
+        ConfiguracaoRegimePermanente(
+            entrada=entrada,
+            periodo="24h",
+            tipo_dia="util",
+            horas=4,
+            tempo_operacao_gerador_h=1,
+        )
+    ).executar()
+
+    economia = resultado["analise_economica"]
+    assert economia["tempo_operacao_gerador_configurado_h"] == 1.0
+    assert economia["horas_operacao_gerador_h"] == 1.0
+    assert sum(passo["diesel_kw"] > 0 for passo in resultado["passos_horarios"]) == 1
+    assert resultado["resumo"]["horas_com_deficit"] > 0
+    assert economia["custo_equipamento"] == 0.0
+    assert economia["equipamento_existente"] is True

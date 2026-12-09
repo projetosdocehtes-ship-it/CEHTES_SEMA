@@ -1,0 +1,68 @@
+{
+  "status": "ok",
+  "analise": "fluxo-potencia",
+  "motor": "ProjetoPowerFlow/microrredes (carregado no backend)",
+  "resultado": {
+    "analise": "fluxo_potencia",
+    "convergiu": true,
+    "tensoes_pu": {
+      "0": 1.019013210063425,
+      "1": 1.05725552177741,
+      "2": 1.038104957247791,
+      "3": 1.0381049585523126,
+      "4": 1.0189968100425657,
+      "5": null,
+      "6": 1.0
+    },
+    "carregamento_linhas_percentual": {
+      "0": 52.55179460133721,
+      "1": 52.596506762909144,
+      "2": 1.7887684374860625e-05,
+      "3": 52.59650653470162,
+      "4": 0.04473054671934961
+    },
+    "nomes_barras": {
+      "0": "Bus_ac_1",
+      "1": "PV_1",
+      "2": "Inv_1",
+      "3": "Batt_1",
+      "4": "Load_1",
+      "5": "Diesel_1",
+      "6": "Distribuidora"
+    },
+    "nomes_linhas": {
+      "0": "Alimentador da distribuidora",
+      "1": "PV_1-Inv_1",
+      "2": "Batt_1-Inv_1",
+      "3": "Inv_1-Bus_ac_1",
+      "4": "Bus_ac_1-Load_1"
+    },
+    "arquivo_entrada": "C:\\Cethes\\CEHTES_SEMA\\CEHTES_SEMA\\AgenteIA\\GrafosBess\\backend\\.runtime\\microrredes\\fluxo-8pla97ml\\Entradas.json",
+    "nome_projeto": "Projeto Exemplo",
+    "modelo_rede": "entradas_json",
+    "conectado_rede": true,
+    "parametros_linha_padrao": {
+      "length_km": 0.1,
+      "r_ohm_per_km": 0.2,
+      "x_ohm_per_km": 0.08,
+      "c_nf_per_km": 10.0,
+      "max_i_ka": 0.4
+    },
+    "parametros_gerador_diesel_pandapower": {
+      "p_mw_inicial": 0.275,
+      "sn_mva": 0.34375,
+      "max_p_mw": 0.275,
+      "min_p_mw": 0.0825,
+      "vn_kv": 0.38,
+      "xdss_pu": 0.2,
+      "rdss_ohm": 0.01,
+      "cos_phi": 0.8
+    },
+    "eletrolisador_pem": null,
+    "gerador_hidrogenio_pem": null,
+    "motor_hidrogenio": null
+  },
+  "mensagem": "Fluxo de potência concluído.",
+  "cache_utilizado": false,
+  "tempo_execucao_segundos": 0.447
+}

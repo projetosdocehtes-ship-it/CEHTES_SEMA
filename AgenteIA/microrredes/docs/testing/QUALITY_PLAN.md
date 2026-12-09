@@ -4,6 +4,10 @@ Risco da mudança: alto, pois há reorganização de scripts, nova fonte externa
 
 Gates executados nesta entrega:
 
+Para o regime permanente, o gate econômico também verifica a identidade
+`custo do combustível = energia do diesel × consumo específico × preço por
+litro`, o CAPEX opcional e o limite de horas de operação configurado.
+
 1. compilação/importação dos módulos novos;
 2. testes unitários de ICMS, contrato tarifário e normalização ANEEL;
 3. teste de integração da rede demo para fluxo e curto-circuito;

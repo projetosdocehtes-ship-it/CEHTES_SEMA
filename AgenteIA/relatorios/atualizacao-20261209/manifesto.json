@@ -1,0 +1,182 @@
+{
+  "origem": "C:\\Cethes\\analise-microrredes-main\\analise-microrredes-main",
+  "backup": "C:\\Users\\bierl\\AppData\\Local\\Temp\\cehtes-atualizacao-20261209-154323",
+  "arquivos": [
+    {
+      "arquivo": ".gitignore",
+      "acao": "alterado",
+      "sha256_recebido": "85aa9ee43c690661c73dd03e3f820ff247f258f95456a2c46d4d13820fe23cce",
+      "sha256_integrado": "85aa9ee43c690661c73dd03e3f820ff247f258f95456a2c46d4d13820fe23cce"
+    },
+    {
+      "arquivo": "docs/ENTRADAS_GERADOR_DIESEL.md",
+      "acao": "alterado",
+      "sha256_recebido": "e38eb4208b255684cb8bbd1aa6d62072c27d2647b2169c73bdc6848baaf6401b",
+      "sha256_integrado": "e38eb4208b255684cb8bbd1aa6d62072c27d2647b2169c73bdc6848baaf6401b"
+    },
+    {
+      "arquivo": "docs/modelo_ciclo_hidrogenio.md",
+      "acao": "adicionado",
+      "sha256_recebido": "ce9de16e78f8d9fa3220b7a5b6ce128ec84349226c7e85386b6528aa8079ab3a",
+      "sha256_integrado": "ce9de16e78f8d9fa3220b7a5b6ce128ec84349226c7e85386b6528aa8079ab3a"
+    },
+    {
+      "arquivo": "docs/testing/QUALITY_PLAN.md",
+      "acao": "alterado",
+      "sha256_recebido": "3da196719a54c62cf14508a11b698181b4fb96fb664ab9609187ba1464c81b34",
+      "sha256_integrado": "3da196719a54c62cf14508a11b698181b4fb96fb664ab9609187ba1464c81b34"
+    },
+    {
+      "arquivo": "docs/testing/TEST_MATRIX.md",
+      "acao": "alterado",
+      "sha256_recebido": "5821e12361ab1635ea8c6096e464381002947407c6609d119673ebba3595aae5",
+      "sha256_integrado": "5821e12361ab1635ea8c6096e464381002947407c6609d119673ebba3595aae5"
+    },
+    {
+      "arquivo": "Entradas/ciclo_pemfc_opem_padulles_demo.json",
+      "acao": "adicionado",
+      "sha256_recebido": "083ee43833fd17909b4c033e18dddd35ec9b56824ae3483793a59f771aaa6b42",
+      "sha256_integrado": "083ee43833fd17909b4c033e18dddd35ec9b56824ae3483793a59f771aaa6b42"
+    },
+    {
+      "arquivo": "Entradas/Entradas_microrrede_completa.json",
+      "acao": "alterado",
+      "sha256_recebido": "0d7a77cfdb8322f0e7e87bfd55eb60338a81a3b2afcaff85c44deea2272ed2c7",
+      "sha256_integrado": "0d7a77cfdb8322f0e7e87bfd55eb60338a81a3b2afcaff85c44deea2272ed2c7"
+    },
+    {
+      "arquivo": "Entradas/Entradas_regime_permanente_diesel.json",
+      "acao": "alterado",
+      "sha256_recebido": "fa426b2e4eb95e1746cc7e3b776d005062285a0d5bdb39992c3618ec03065752",
+      "sha256_integrado": "fa426b2e4eb95e1746cc7e3b776d005062285a0d5bdb39992c3618ec03065752"
+    },
+    {
+      "arquivo": "Entradas/Entradas_transitorio_diesel_ligacao_rede.json",
+      "acao": "adicionado",
+      "sha256_recebido": "3213530d800141b44a6f19017c21027483717d65626c06407268aed7be4f64e5",
+      "sha256_integrado": "3213530d800141b44a6f19017c21027483717d65626c06407268aed7be4f64e5"
+    },
+    {
+      "arquivo": "Equipamentos/__init__.py",
+      "acao": "alterado",
+      "sha256_recebido": "2ad57dcb0581c4419424fea13397faa9ae8067a902d7dc751ff64d38efd04e16",
+      "sha256_integrado": "2ad57dcb0581c4419424fea13397faa9ae8067a902d7dc751ff64d38efd04e16"
+    },
+    {
+      "arquivo": "Equipamentos/celula_combustivel_pem.py",
+      "acao": "adicionado",
+      "sha256_recebido": "dfd4ce232c6f763cca9027920f924747d6e46def574a4d654db9b690371773ec",
+      "sha256_integrado": "dfd4ce232c6f763cca9027920f924747d6e46def574a4d654db9b690371773ec"
+    },
+    {
+      "arquivo": "Equipamentos/eletrolisador_pem.py",
+      "acao": "adicionado",
+      "sha256_recebido": "94477f0b2e2d0cde8af160f3a1ba0e4af4e999cdee8719fbca58053b4b141ddf",
+      "sha256_integrado": "94477f0b2e2d0cde8af160f3a1ba0e4af4e999cdee8719fbca58053b4b141ddf"
+    },
+    {
+      "arquivo": "Equipamentos/gerador_motor_hidrogenio.py",
+      "acao": "adicionado",
+      "sha256_recebido": "81baca00c03e5a42751f670feb74fe589ac38bc47e904d89978b8f6c73302621",
+      "sha256_integrado": "81baca00c03e5a42751f670feb74fe589ac38bc47e904d89978b8f6c73302621"
+    },
+    {
+      "arquivo": "Equipamentos/gerador_pemfc_opem.py",
+      "acao": "adicionado",
+      "sha256_recebido": "47ecca5de0083b0aa00f738ed5f234d809556907559b82cc40e2831759e5c5b3",
+      "sha256_integrado": "47ecca5de0083b0aa00f738ed5f234d809556907559b82cc40e2831759e5c5b3"
+    },
+    {
+      "arquivo": "Equipamentos/hidrogenio.py",
+      "acao": "adicionado",
+      "sha256_recebido": "bcf5f6b3202f69c3d543551ec379fad7c28fb3e78a76acf631719ba3b8ca3461",
+      "sha256_integrado": "bcf5f6b3202f69c3d543551ec379fad7c28fb3e78a76acf631719ba3b8ca3461"
+    },
+    {
+      "arquivo": "microrredes/__init__.py",
+      "acao": "alterado",
+      "sha256_recebido": "14e0c79aa153b12c5704b8b9a40dc9c7398be4ed2c6deb03b66ad3b71729336c",
+      "sha256_integrado": "14e0c79aa153b12c5704b8b9a40dc9c7398be4ed2c6deb03b66ad3b71729336c"
+    },
+    {
+      "arquivo": "microrredes/analises/__init__.py",
+      "acao": "alterado",
+      "sha256_recebido": "aef180eefa4e7132be92b7891fe2fb91967a2a6b2b5d31e7436e76a43ddd5829",
+      "sha256_integrado": "aef180eefa4e7132be92b7891fe2fb91967a2a6b2b5d31e7436e76a43ddd5829"
+    },
+    {
+      "arquivo": "microrredes/analises/fluxo_potencia.py",
+      "acao": "alterado",
+      "sha256_recebido": "9e4045dabf633a39ddfddb14d1c54b5aff5679892d57b575a096fa5b8421fce1",
+      "sha256_integrado": "7170324f7df707ccef5a07674c29f2d7edd0c46bef445933df97de4e1c59b1f0"
+    },
+    {
+      "arquivo": "microrredes/analises/regime_permanente.py",
+      "acao": "alterado",
+      "sha256_recebido": "534339322bab07ca8438f6b00a7feb21ec7fe704a6f6d55a87d8f021d06cc14f",
+      "sha256_integrado": "534339322bab07ca8438f6b00a7feb21ec7fe704a6f6d55a87d8f021d06cc14f"
+    },
+    {
+      "arquivo": "microrredes/analises/transitorio_bess_fv.py",
+      "acao": "alterado",
+      "sha256_recebido": "a27e4641ef4858ae8b63a38208005349fec622b1a8c50180eb4a5bb98f2a8222",
+      "sha256_integrado": "a27e4641ef4858ae8b63a38208005349fec622b1a8c50180eb4a5bb98f2a8222"
+    },
+    {
+      "arquivo": "microrredes/analises/transitorio_ciclo_hidrogenio.py",
+      "acao": "adicionado",
+      "sha256_recebido": "284691c128ce786aab1b9806de19c78b6e2bda05dd5c525b50d27bc8b3086fe9",
+      "sha256_integrado": "284691c128ce786aab1b9806de19c78b6e2bda05dd5c525b50d27bc8b3086fe9"
+    },
+    {
+      "arquivo": "microrredes/analises/transitorio_eletrolisador_pem.py",
+      "acao": "adicionado",
+      "sha256_recebido": "06b8a9b32c715f29edad282cb1805d4a56a95255bb23495de1cbeb1f753a7545",
+      "sha256_integrado": "06b8a9b32c715f29edad282cb1805d4a56a95255bb23495de1cbeb1f753a7545"
+    },
+    {
+      "arquivo": "microrredes/analises/transitorio_gerador_diesel.py",
+      "acao": "alterado",
+      "sha256_recebido": "67d5174f95b2d2212adc605e26e361b3cd1bc8324ef1721789ed6707ef1f795b",
+      "sha256_integrado": "e33d33d0e2613b6d4f897c14751a4ebd23e8fcc5f9a3d50f939ae40c8902c30f"
+    },
+    {
+      "arquivo": "microrredes/cli.py",
+      "acao": "alterado",
+      "sha256_recebido": "f4582ff7ed5af219754a1e9d3baebec22138fff44f548d95441601c10a4daad6",
+      "sha256_integrado": "f4582ff7ed5af219754a1e9d3baebec22138fff44f548d95441601c10a4daad6"
+    },
+    {
+      "arquivo": "README.md",
+      "acao": "alterado",
+      "sha256_recebido": "47b3da45d81125805a16a8cfc752d9a01848a36fedc7c7a48032558268016da8",
+      "sha256_integrado": "47b3da45d81125805a16a8cfc752d9a01848a36fedc7c7a48032558268016da8"
+    },
+    {
+      "arquivo": "tests/test_regime_permanente.py",
+      "acao": "alterado",
+      "sha256_recebido": "1566f59bb0b700746d7779fef19af0dafac5af12585fec3e73c7627fad39c031",
+      "sha256_integrado": "1566f59bb0b700746d7779fef19af0dafac5af12585fec3e73c7627fad39c031"
+    },
+    {
+      "arquivo": "tests/test_transitorio_bess_fv.py",
+      "acao": "alterado",
+      "sha256_recebido": "79a10b6a67ef5d32408a5e8832a89dadf50a4fc7817cb239538ff84d9ad4104b",
+      "sha256_integrado": "79a10b6a67ef5d32408a5e8832a89dadf50a4fc7817cb239538ff84d9ad4104b"
+    },
+    {
+      "arquivo": "visualizacoes/pemfc-padulles-transient.html",
+      "acao": "adicionado",
+      "sha256_recebido": "0f642d76103d018b169c430f827eebe8687415ada513fe2c15496f7873631fee",
+      "sha256_integrado": "0f642d76103d018b169c430f827eebe8687415ada513fe2c15496f7873631fee"
+    }
+  ],
+  "integracao_grafosbess": [
+    "GrafosBess/backend/energia/hidrogenio.py",
+    "GrafosBess/backend/energia/test_hidrogenio.py",
+    "GrafosBess/backend/energia/urls.py",
+    "GrafosBess/frontend/src/App.jsx",
+    "GrafosBess/frontend/src/components/HydrogenStudy.jsx",
+    "GrafosBess/frontend/src/components/TransientResults.jsx"
+  ]
+}

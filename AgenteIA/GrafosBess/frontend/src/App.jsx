@@ -1,3 +1,4 @@
+import HydrogenStudy from './components/HydrogenStudy'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import api from './api'
 import Sidebar from './components/Sidebar'
@@ -854,7 +855,7 @@ export default function App() {
         </section> : null}
 
         {activeWorkspaceTab === 'unifilar' ? <SingleLineDiagram layout={layout} connectedToGrid={modeloSimulacao?.conectado_rede !== false} /> : null}
-        {activeWorkspaceTab === 'resultado' ? <SimulationPanel simulacao={simulacao} microrredes={resultadoMicrorredes} transitorio={resultadoTransitorio} equipamentos={resultadoEquipamentos} /> : null}
+        {activeWorkspaceTab === 'resultado' ? <><HydrogenStudy /><SimulationPanel simulacao={simulacao} microrredes={resultadoMicrorredes} transitorio={resultadoTransitorio} equipamentos={resultadoEquipamentos} /></> : null}
 
         {activeWorkspaceTab === 'cenarios' ? <section className="scenario-panel" role="tabpanel">
           <div className="scenario-header">
