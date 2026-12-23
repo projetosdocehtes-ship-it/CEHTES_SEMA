@@ -11,16 +11,17 @@
 
 ## 1. Objetivo
 
-Este relatório registra os seis cenários avaliados para geração fotovoltaica (FV), bateria (BESS), carga, ilhamento e geração a diesel. Reúne os resultados principais das simulações transitórias e de regime permanente disponíveis, a análise econômica mensal dos casos conectados à rede e o procedimento para reproduzir as execuções.
+Este relatório registra os seis cenários avaliados para geração fotovoltaica (FV), bateria (BESS), carga, ilhamento e geração a diesel, além de um caso comparativo sem corte prévio de carga. Reúne os resultados principais das simulações transitórias e de regime permanente disponíveis, a análise econômica mensal dos casos conectados à rede e o procedimento para reproduzir as execuções.
 
 O conjunto inclui três variações para avaliar a continuidade durante uma perda de rede: (i) FV conectada à rede com desligamento anti-ilhamento; (ii) arranjo FV operando como fonte formadora de rede e mantendo toda a carga modelada; e (iii) corte prévio da parcela não prioritária para manter as cargas prioritárias durante o ilhamento.
 
 ## 2. Síntese dos resultados
 
-- Os seis casos têm entradas JSON e resultados transitórios de seis segundos, calculados com passo de 0,01 s (600 passos), pelo modelo transitório reduzido de primeira ordem do projeto.
+- Os seis cenários originais e o caso comparativo sem corte têm resultados transitórios de seis segundos, calculados com passo de 0,01 s (600 passos), pelo modelo transitório reduzido de primeira ordem do projeto.
 - O cenário 3 representa FV seguidora de rede. Após a perda da rede, a proteção desliga a FV: o modelo registra déficit máximo de 8 kW e energia não suprida de 0,00888 kWh. Esse caso não mantém a carga ilhada.
 - O cenário 5 mantém a carga total de 8 kW por quatro segundos no período ilhado simulado, com tensão em 1 pu e frequência em 60 Hz. A simulação pressupõe inversor formador de rede e disponibilidade FV constante durante o intervalo.
 - O cenário 6 corta 7 kW de carga não prioritária antes da abertura da rede. Os 8 kW de cargas prioritárias permanecem atendidos pelos mesmos quatro segundos simulados, com tensão em 1 pu e frequência em 60 Hz.
+- O cenário 7 repete as condições do cenário 6 sem executar o corte: a carga total é 15 kW para 11,907 kW de FV AC. O modelo registra déficit máximo de 3,093 kW, energia não suprida de 0,00343 kWh e não sustenta tensão/frequência na ilha. A comparação visual aparece com o cenário 6 logo acima.
 - No transitório do cenário 4 não houve déficit de energia, mas a contingência de curto-circuito trifásico produziu tensão mínima de 0,12 pu e frequência entre 59,13 e 61,62 Hz. O resultado pede revisão dos controles e da proteção antes de qualquer conclusão de desempenho operacional.
 - No balanço de 24 horas, o cenário 2 reduziu a importação em relação ao cenário 1 em 14,95 kWh, enquanto deslocou energia por meio da bateria. Na estimativa tarifária de janeiro de 2026, o cenário 2 apresentou maior economia do que o cenário 1 nas duas modalidades tarifárias avaliadas.
 
@@ -34,6 +35,7 @@ O conjunto inclui três variações para avaliar a continuidade durante uma perd
 | 4 | FV + BESS + carga + diesel, ilhado | Diesel e bateria apoiam a microrrede; inclui contingência de curto trifásico no transitório | `Entradas/cenario_04_fv_bess_carga_diesel.json` |
 | 5 | FV + carga mantida, ilhado | Inversor FV formador de rede mantém a carga completa | `Entradas/cenario_05_fv_ilha_mantida.json` |
 | 6 | FV + carga prioritária, ilhado | Corte prévio da carga não prioritária, depois abertura da rede | `Entradas/cenario_06_fv_corte_previo_cargas_prioritarias.json` |
+| 7 | FV + 15 kW de carga, ilhado sem corte | Contrafactual do cenário 6: mesmas cargas e FV, mas sem o evento de corte | `Entradas/cenario_07_fv_ilhamento_sem_corte.json` |
 
 ## 4. Método e limites de interpretação
 
@@ -41,7 +43,7 @@ O conjunto inclui três variações para avaliar a continuidade durante uma perd
 
 Cada arquivo de entrada foi executado pelo comando `transitorio-bess-fv` ou `transitorio-ilhamento-fv`, conforme a configuração. As séries têm seis segundos de duração e passo de 10 ms. Os arquivos JSON de saída preservam as séries temporais usadas nos gráficos.
 
-O modelo transitório do projeto é reduzido e de primeira ordem. Portanto, os gráficos apoiam a comparação dos cenários e a avaliação preliminar de resposta, mas não substituem uma simulação eletromagnética detalhada (EMT), estudos de coordenação de proteção ou ensaios de campo. Os resultados dos cenários 5 e 6 cobrem somente o período simulado de quatro segundos após o ilhamento; não demonstram autonomia prolongada, operação noturna ou desempenho sob variação de irradiância.
+O modelo transitório do projeto é reduzido e de primeira ordem. Portanto, os gráficos apoiam a comparação dos cenários e a avaliação preliminar de resposta, mas não substituem uma simulação eletromagnética detalhada (EMT), estudos de coordenação de proteção ou ensaios de campo. Os resultados dos cenários 5, 6 e 7 cobrem somente o período simulado de quatro segundos após o ilhamento; não demonstram autonomia prolongada, operação noturna ou desempenho sob variação de irradiância. No cenário 7, o déficit é agregado: sem o comando de corte, o modelo não decide automaticamente qual equipamento ou circuito deixaria de ser atendido.
 
 ### 4.2 Regime permanente
 
@@ -61,6 +63,7 @@ A comparação mensal cobre janeiro de 2026, com 744 intervalos horários, para 
 | 4 | Diesel e BESS mantêm o balanço de energia, com excursão acentuada durante o curto | Déficit 0 kWh; diesel 0,22647 kWh e potência máxima 150,47 kW; tensão mínima 0,12 pu; frequência 59,13–61,62 Hz; corrente de curto máxima 2.245,57 A |
 | 5 | FV formadora de rede mantém a carga ilhada completa na janela modelada | Déficit 0 kWh; suporte 4,0 s; tensão 1,00 pu; frequência 60,00 Hz |
 | 6 | Corte da carga não prioritária antes do ilhamento mantém 8 kW prioritários | Corte de 7 kW a 1,5 s; ilhamento a 2,0 s; déficit 0 kWh; suporte 4,0 s; tensão 1,00 pu; frequência 60,00 Hz |
+| 7 | Sem corte, a FV não cobre os 15 kW de carga agregada | FV 11,907 kW; déficit máximo 3,093 kW e energia não suprida 0,00343 kWh; suporte 0 s; tensão mínima ≈0 pu e frequência mínima ≈0 Hz |
 
 Os valores de energia de seis segundos são específicos à janela transitória e não devem ser comparados diretamente aos totais de 24 horas ou mensais. No cenário 4, a energia de diesel de 0,22647 kWh também é uma grandeza da janela transitória, distinta do balanço de 24 horas.
 
@@ -71,6 +74,12 @@ Os valores de energia de seis segundos são específicos à janela transitória 
 ### 5.2 Tensão e frequência
 
 ![Resposta de tensão e frequência nos cenários transitórios.](graficos/transitorios_tensao_frequencia_01_a_06.png){width=6.2in}
+
+### 5.3 Comparação direta: cenário 6 com corte e cenário 7 sem corte
+
+Os dois painéis estão empilhados para manter iguais as condições iniciais: carga total de 15 kW, potência FV disponível de 11,907 kW AC, inversor formador de rede e abertura da rede em 2,0 s. No painel superior, o corte de 7 kW ocorre em 1,5 s e a ilha mantém os 8 kW prioritários. No painel inferior, a carga permanece em 15 kW: após a abertura da rede, o modelo registra déficit de até 3,093 kW e não mantém tensão e frequência.
+
+![Comparação empilhada do cenário 6 com corte prévio e do cenário 7 sem corte de carga.](graficos/comparacao_cenario_06_corte_vs_07_sem_corte.png){width=6.2in}
 
 ## 6. Resultados de regime permanente
 
@@ -136,13 +145,13 @@ No balanço mensal, o cenário 1 importa 53.686,23 kWh. O cenário 2 importa 53.
    }
    ```
 
-3. Confirmar que as seis entradas estão disponíveis:
+3. Confirmar que as entradas dos cenários originais estão disponíveis:
 
    ```powershell
    Get-ChildItem .\Entradas\cenario_0*.json
    ```
 
-### 8.2 Rodar as seis simulações transitórias
+### 8.2 Rodar as seis simulações transitórias originais
 
 Execute os comandos abaixo na pasta do projeto. Eles selecionam o modelo adequado e gravam um JSON por cenário em `resultados`.
 
@@ -153,6 +162,12 @@ Invoke-Microrredes transitorio-ilhamento-fv --entrada Entradas/cenario_03_fv_ilh
 Invoke-Microrredes transitorio-bess-fv --entrada Entradas/cenario_04_fv_bess_carga_diesel.json --saida resultados/transitorio_cenario_04.json
 Invoke-Microrredes transitorio-ilhamento-fv --entrada Entradas/cenario_05_fv_ilha_mantida.json --saida resultados/transitorio_cenario_05.json
 Invoke-Microrredes transitorio-ilhamento-fv --entrada Entradas/cenario_06_fv_corte_previo_cargas_prioritarias.json --saida resultados/transitorio_cenario_06.json
+```
+
+Para produzir o contrafactual sem corte (cenário 7), use o JSON incluído na pasta de evidências e grave a saída no mesmo pacote:
+
+```powershell
+Invoke-Microrredes transitorio-ilhamento-fv --entrada 'D:\microrredes\CEHTES_SEMA\Evidencias_Cenarios_FV_2026-12-22\Entradas\cenario_07_fv_ilhamento_sem_corte.json' --saida 'D:\microrredes\CEHTES_SEMA\Evidencias_Cenarios_FV_2026-12-22\resultados\transitorio_cenario_07_sem_corte.json'
 ```
 
 ### 8.3 Rodar os balanços de 24 horas
@@ -184,7 +199,19 @@ Os resultados mensais consolidados desta entrega estão em `resultados/analise_e
    Get-Content .\resultados\transitorio_cenario_05.json -TotalCount 30
    ```
 
-2. Os PNGs apresentados neste relatório foram gerados a partir das séries e resumos gravados pelo projeto. Eles acompanham a entrega em `graficos/`. Para reproduzir os gráficos a partir do zero, utilize o gerador existente no repositório, se disponível; os dados de origem são os JSONs de `resultados` listados na seção 9.
+2. Os PNGs apresentados neste relatório foram gerados a partir das séries e resumos gravados pelo projeto. Eles acompanham a entrega em `graficos/`. A comparação empilhada dos cenários 6 e 7 pode ser refeita com:
+
+   ```powershell
+   & 'D:\microrredes\ProjetoPowerFlow\.venv313\Scripts\python.exe' 'D:\microrredes\CEHTES_SEMA\Evidencias_Cenarios_FV_2026-12-22\gerar_grafico_comparacao_corte.py'
+   ```
+
+   Para recompor o PDF com os cinco gráficos PNG do pacote, execute:
+
+   ```powershell
+   & 'D:\microrredes\ProjetoPowerFlow\.venv313\Scripts\python.exe' 'D:\microrredes\CEHTES_SEMA\Evidencias_Cenarios_FV_2026-12-22\gerar_pdf_graficos.py'
+   ```
+
+   Os demais gráficos usam os JSONs de `resultados` listados na seção 9.
 
 3. Os casos 3, 5 e 6 representam eventos transitórios de ilhamento. Não há balanço de regime permanente de longa duração para FV isolada nos artefatos desta entrega. O cenário 4 é o caso ilhado com balanço de 24 horas.
 
@@ -192,20 +219,20 @@ Os resultados mensais consolidados desta entrega estão em `resultados/analise_e
 
 As entradas e saídas originais permanecem no projeto `D:\microrredes\ProjetoPowerFlow`. Esta pasta de entrega inclui cópias dos arquivos de entrada, dos resultados usados e dos gráficos apresentados, para permitir conferência sem alterar o projeto de simulação.
 
-**Entradas:** seis arquivos `Entradas/cenario_*.json` identificados na seção 3.  
-**Transitórios:** `resultados/transitorio_cenario_01.json` a `resultados/transitorio_cenario_06.json`.  
+**Entradas:** seis arquivos originais `Entradas/cenario_01` a `cenario_06` e a entrada comparativa `cenario_07_fv_ilhamento_sem_corte.json`.  
+**Transitórios:** `resultados/transitorio_cenario_01.json` a `resultados/transitorio_cenario_06.json`, mais `resultados/transitorio_cenario_07_sem_corte.json`.  
 **Regime permanente:** `resultados/regime_cenario_01_24h.json`, `regime_cenario_02_24h.json`, `regime_cenario_02_48h.json` e `regime_cenario_04_24h.json`.  
 **Economia:** `resultados/analise_economica_fv_jan2026.json`.  
-**Gráficos:** potência transitória, tensão/frequência, economia de janeiro de 2026 e despacho da BESS em 48 horas.
+**Gráficos:** potência transitória, tensão/frequência, comparação empilhada com/sem corte, economia de janeiro de 2026 e despacho da BESS em 48 horas.
 
 A fonte tarifária é o conjunto oficial da ANEEL [Tarifas de aplicação das distribuidoras de energia elétrica](https://dadosabertos.aneel.gov.br/pt_BR/dataset/tarifas-distribuidoras-energia-eletrica), que publica tarifas TE e TUSD por distribuidora. Os valores específicos desta análise são os dados e parâmetros registrados no JSON de análise econômica do projeto.
 
 ## 10. Verificações executadas
 
-Na preparação dos casos do projeto, foram executados testes focados para ilhamento FV e regime permanente: **16 testes passaram**. Também foram verificadas a leitura das seis entradas, a execução da CLI nos cenários de ilhamento e o formato dos arquivos de saída. Esse registro não representa aprovação de todos os testes do repositório nem validação de campo.
+Na preparação dos casos do projeto, foram executados testes focados para ilhamento FV e regime permanente: **16 testes passaram**. Nesta atualização, a entrada comparativa do cenário 7 foi executada pela CLI Python 3.13; os JSONs de entrada e saída foram conferidos. O registro de testes não representa aprovação de todos os testes do repositório nem validação de campo.
 
 ## 11. Conclusão técnica
 
-Os resultados sustentam três conclusões distintas. A FV seguidora de rede do cenário 3 desliga ao perder a referência da rede e não mantém as cargas. Para operar ilhada, os cenários 5 e 6 dependem de controle formador de rede; nas hipóteses e na janela transitória simulada, ambos mantiveram a carga prevista, com o cenário 6 preservando apenas a parcela prioritária após o corte prévio da carga não prioritária. O cenário 4 fecha o balanço de energia de 24 horas com bateria e diesel, mas sua excursão de tensão e frequência durante o curto trifásico deve ser revisada.
+Os resultados sustentam quatro conclusões distintas. A FV seguidora de rede do cenário 3 desliga ao perder a referência da rede e não mantém as cargas. O par empilhado 6–7 evidencia o efeito do corte prévio: com corte de 7 kW, o cenário 6 mantém 8 kW prioritários na janela simulada; sem corte, o cenário 7 conserva o déficit agregado e não sustenta tensão/frequência. O cenário 5 mantém sua carga de 8 kW nas hipóteses simuladas. O cenário 4 fecha o balanço de energia de 24 horas com bateria e diesel, mas sua excursão de tensão e frequência durante o curto trifásico deve ser revisada.
 
 Para os casos conectados, a FV reduz o custo estimado frente à referência sem FV/BESS nas duas tarifas. Sob os parâmetros tarifários usados em janeiro de 2026, a bateria aumenta a economia estimada por deslocar energia entre períodos. A decisão de investimento requer complementar esta evidência com dados de projeto, custos, encargos aplicáveis e validação das premissas operacionais.
