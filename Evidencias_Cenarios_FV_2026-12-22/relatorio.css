@@ -1,0 +1,77 @@
+@page {
+  size: Letter;
+  margin: 0.8in 0.85in;
+}
+
+html {
+  color: #20252b;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 11pt;
+}
+
+body {
+  line-height: 1.32;
+  max-width: 7.3in;
+  margin: 0 auto;
+}
+
+h1, h2, h3 {
+  color: #17365d;
+  line-height: 1.15;
+  page-break-after: avoid;
+}
+
+h1 { font-size: 16pt; margin: 18pt 0 8pt; }
+h2 { font-size: 13pt; margin: 14pt 0 6pt; }
+h3 { font-size: 12pt; margin: 10pt 0 4pt; }
+p { margin: 0 0 7pt; }
+ul, ol { margin-top: 2pt; margin-bottom: 8pt; }
+li { margin-bottom: 3pt; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  margin: 8pt 0 12pt;
+  page-break-inside: auto;
+}
+
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; page-break-after: auto; }
+th, td {
+  border: 0.6pt solid #8c9aaa;
+  padding: 4pt 5pt;
+  vertical-align: top;
+}
+th { background: #e8eff7; color: #17365d; font-weight: bold; }
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 0.5pt solid #c5cdd6;
+  background: #f5f7fa;
+  padding: 7pt;
+  font: 8.5pt Consolas, "Courier New", monospace;
+  page-break-inside: avoid;
+}
+
+figure {
+  margin: 12pt auto 16pt;
+  text-align: center;
+  page-break-inside: avoid;
+}
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+figcaption {
+  font-size: 9pt;
+  color: #4b5563;
+  margin-top: 5pt;
+}
+
+a { color: #17365d; }

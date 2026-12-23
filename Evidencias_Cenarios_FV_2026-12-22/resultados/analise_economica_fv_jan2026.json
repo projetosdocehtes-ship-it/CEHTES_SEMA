@@ -1,0 +1,253 @@
+{
+  "periodo": "2026-01",
+  "horas_simuladas": 744,
+  "tarifas_aneel": {
+    "distribuidora": "EQUATORIAL GO",
+    "grupo": "A4",
+    "vigencia_inicio": "2026-01-01",
+    "vigencia_fim": "2026-10-21",
+    "fonte": "ANEEL_CKAN",
+    "consultado_em_utc": "2026-12-22T13:20:25.179587+00:00",
+    "registros_consultados": 19,
+    "azul": {
+      "tusd_ponta_demanda": 62.11,
+      "tusd_fora_ponta_demanda": 26.08,
+      "tusd_ponta_consumo": 0.031120000000000002,
+      "tusd_fora_ponta_consumo": 0.031120000000000002,
+      "te_ponta": 0.48489,
+      "te_fora_ponta": 0.30387000000000003
+    },
+    "verde": {
+      "tusd_demanda": 26.08,
+      "tusd_ponta_consumo": 1.53767,
+      "tusd_fora_ponta_consumo": 0.031120000000000002,
+      "te_ponta": 0.48489,
+      "te_fora_ponta": 0.30387000000000003
+    },
+    "modo_acesso": "online",
+    "cache_atualizado_em_utc": null,
+    "cache_idade_dias": null,
+    "avisos": []
+  },
+  "premissas": {
+    "perfil": "estudo de regime permanente dos cenários, repetido hora a hora em janeiro de 2026",
+    "base_comparacao": "mesma curva de carga sem FV/BESS",
+    "icms_g0": "0.0 (valores antes de ICMS)",
+    "icms_goias": "0.19 (estimativa usando alíquota modal; gross-up aplicado ao consumo e não à demanda)",
+    "exclusoes": [
+      "créditos SCEE",
+      "CAPEX/OPEX",
+      "encargos fixos",
+      "feriados"
+    ],
+    "ponta": "18:00-21:00 em dias de semana",
+    "recarga_bess": "excedente FV primeiro; carga pela rede preferencialmente 08:00-17:00 fora da ponta; fallback fora da janela solar quando SOC atinge o mínimo; sem carga na ponta",
+    "cenario_02_bess": "a bateria pode recarregar pela rede fora da ponta; a recarga solar é preferida e a recarga de contingência só ocorre no SOC mínimo"
+  },
+  "cenarios": {
+    "cenario_01_fv_carga": {
+      "operacao": {
+        "horas_simuladas": 744,
+        "horas_convergidas": 744,
+        "horas_nao_convergidas": 0,
+        "energia_importada_rede_kwh": 53686.230916,
+        "energia_exportada_rede_kwh": 0.0,
+        "energia_deficit_kwh": 0.0,
+        "tensao_minima_pu": 0.981444,
+        "tensao_maxima_pu": 0.994293,
+        "soc_inicial_kwh": 0.0,
+        "soc_final_kwh": 0.0,
+        "energia_bateria_carga_kwh": 0.0,
+        "energia_bateria_descarga_kwh": 0.0
+      },
+      "economia_antes_icms": {
+        "modalidades": {
+          "azul": {
+            "cenario": {
+              "consumo_sem_icms": 19250.766415,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 19250.766415,
+              "demanda": 9660.326395,
+              "custo_total": 28911.09281
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 20190.00102,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 20190.00102,
+              "demanda": 9897.18,
+              "custo_total": 30087.18102
+            },
+            "economia_operacional_rs": 1176.08821,
+            "economia_operacional_percentual": 3.908935,
+            "energia_exportada_kwh_sem_credito": 0.0
+          },
+          "verde": {
+            "cenario": {
+              "consumo_sem_icms": 29790.590215,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 29790.590215,
+              "demanda": 2973.12,
+              "custo_total": 32763.710215
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 30729.82482,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 30729.82482,
+              "demanda": 2973.12,
+              "custo_total": 33702.94482
+            },
+            "economia_operacional_rs": 939.234605,
+            "economia_operacional_percentual": 2.786803,
+            "energia_exportada_kwh_sem_credito": 0.0
+          }
+        },
+        "melhor_modalidade": "azul"
+      },
+      "economia_icms_19pct": {
+        "modalidades": {
+          "azul": {
+            "cenario": {
+              "consumo_sem_icms": 19250.766415,
+              "icms_sobre_consumo": 4515.611875,
+              "consumo_com_icms": 23766.37829,
+              "demanda": 9660.326395,
+              "custo_total": 33426.704685
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 20190.00102,
+              "icms_sobre_consumo": 4735.926165,
+              "consumo_com_icms": 24925.927185,
+              "demanda": 9897.18,
+              "custo_total": 34823.107185
+            },
+            "economia_operacional_rs": 1396.4025,
+            "economia_operacional_percentual": 4.009988,
+            "energia_exportada_kwh_sem_credito": 0.0
+          },
+          "verde": {
+            "cenario": {
+              "consumo_sem_icms": 29790.590215,
+              "icms_sobre_consumo": 6987.916223,
+              "consumo_com_icms": 36778.506438,
+              "demanda": 2973.12,
+              "custo_total": 39751.626438
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 30729.82482,
+              "icms_sobre_consumo": 7208.230513,
+              "consumo_com_icms": 37938.055333,
+              "demanda": 2973.12,
+              "custo_total": 40911.175333
+            },
+            "economia_operacional_rs": 1159.548896,
+            "economia_operacional_percentual": 2.834308,
+            "energia_exportada_kwh_sem_credito": 0.0
+          }
+        },
+        "melhor_modalidade": "azul"
+      }
+    },
+    "cenario_02_fv_bess_carga": {
+      "operacao": {
+        "horas_simuladas": 744,
+        "horas_convergidas": 744,
+        "horas_nao_convergidas": 0,
+        "energia_importada_rede_kwh": 53917.599328,
+        "energia_exportada_rede_kwh": 0.0,
+        "energia_deficit_kwh": 0.0,
+        "tensao_minima_pu": 0.980516,
+        "tensao_maxima_pu": 0.994293,
+        "soc_inicial_kwh": 70.0,
+        "soc_final_kwh": 48.0,
+        "energia_bateria_carga_kwh": 2587.368412,
+        "energia_bateria_descarga_kwh": 2356.0
+      },
+      "economia_antes_icms": {
+        "modalidades": {
+          "azul": {
+            "cenario": {
+              "consumo_sem_icms": 19025.607079,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 19025.607079,
+              "demanda": 9197.690112,
+              "custo_total": 28223.297191
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 20190.00102,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 20190.00102,
+              "demanda": 9897.18,
+              "custo_total": 30087.18102
+            },
+            "economia_operacional_rs": 1863.883829,
+            "economia_operacional_percentual": 6.194943,
+            "energia_exportada_kwh_sem_credito": 0.0
+          },
+          "verde": {
+            "cenario": {
+              "consumo_sem_icms": 27046.479279,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 27046.479279,
+              "demanda": 3235.130112,
+              "custo_total": 30281.609391
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 30729.82482,
+              "icms_sobre_consumo": 0.0,
+              "consumo_com_icms": 30729.82482,
+              "demanda": 2973.12,
+              "custo_total": 33702.94482
+            },
+            "economia_operacional_rs": 3421.335429,
+            "economia_operacional_percentual": 10.151444,
+            "energia_exportada_kwh_sem_credito": 0.0
+          }
+        },
+        "melhor_modalidade": "azul"
+      },
+      "economia_icms_19pct": {
+        "modalidades": {
+          "azul": {
+            "cenario": {
+              "consumo_sem_icms": 19025.607079,
+              "icms_sobre_consumo": 4462.796722,
+              "consumo_com_icms": 23488.403801,
+              "demanda": 9197.690112,
+              "custo_total": 32686.093913
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 20190.00102,
+              "icms_sobre_consumo": 4735.926165,
+              "consumo_com_icms": 24925.927185,
+              "demanda": 9897.18,
+              "custo_total": 34823.107185
+            },
+            "economia_operacional_rs": 2137.013272,
+            "economia_operacional_percentual": 6.136768,
+            "energia_exportada_kwh_sem_credito": 0.0
+          },
+          "verde": {
+            "cenario": {
+              "consumo_sem_icms": 27046.479279,
+              "icms_sobre_consumo": 6344.23588,
+              "consumo_com_icms": 33390.715159,
+              "demanda": 3235.130112,
+              "custo_total": 36625.845271
+            },
+            "base_sem_fv_bess": {
+              "consumo_sem_icms": 30729.82482,
+              "icms_sobre_consumo": 7208.230513,
+              "consumo_com_icms": 37938.055333,
+              "demanda": 2973.12,
+              "custo_total": 40911.175333
+            },
+            "economia_operacional_rs": 4285.330062,
+            "economia_operacional_percentual": 10.474718,
+            "energia_exportada_kwh_sem_credito": 0.0
+          }
+        },
+        "melhor_modalidade": "azul"
+      }
+    }
+  }
+}
